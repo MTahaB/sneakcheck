@@ -1,0 +1,36 @@
+# Central configuration for SneakCheck.
+# Any value can be overridden on the CLI: python scripts/train.py --set train.epochs_finetune=20
+
+seed: 42
+
+data:
+  root: data/processed          # tree of {train,val,test}/{authentic,counterfeit}/<model>/
+  image_size: 224
+  batch_size: 32
+  num_workers: 0                # 0 recommended on Windows (spawn); raise it on Linux
+
+model:
+  backbone: efficientnet_b0     # timm CNN (efficientnet_b0/b2, convnext_tiny, resnet50…)
+  pretrained: true
+  dropout: 0.25
+  model_loss_weight: 0.3        # weight of the "model identification" head in the loss
+
+train:
+  epochs_head: 3                # phase 1: heads only learn (linear probe, fast on CPU)
+  epochs_finetune: 12           # phase 2: full backbone fine-tuning
+  lr_head: 1.0e-3
+  lr_finetune: 1.0e-4
+  weight_decay: 1.0e-4
+  label_smoothing: 0.05
+  early_stopping_patience: 5    # stop if validation AUC stops improving
+  use_class_weights: true       # compensate a real/fake imbalance
+
+inference:
+  # 3-level verdict on the aggregated counterfeit probability
+  thresholds:
+    authentic_below: 0.35       # < 0.35  -> "authentic"
+    fake_above: 0.65            # > 0.65  -> "likely counterfeit"; in between -> "uncertain"
+
+paths:
+  checkpoints: models/checkpoints
+  reports: reports

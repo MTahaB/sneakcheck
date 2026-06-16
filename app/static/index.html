@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SneakCheck — Nike Authenticity Lab</title>
+  <meta name="description" content="Deep-learning sneaker authenticity checker with multi-photo aggregation and Grad-CAM explanations.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- animated background layers -->
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grid-floor" aria-hidden="true"></div>
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+  <!-- top nav -->
+  <nav class="nav">
+    <div class="nav-logo">SNEAK<span>CHECK</span></div>
+    <div class="nav-status" id="hero-meta">
+      <span class="dot" id="status-dot"></span>
+      <span id="model-info">booting model…</span>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-inner reveal">
+      <div class="badge">⚡ Deep-learning portfolio project</div>
+      <h1 class="hero-title">
+        Is it <span class="grad-real">real</span><br>or a <span class="grad-fake">replica</span>?
+      </h1>
+      <p class="hero-sub">
+        Multi-photo Nike authenticity analysis — Jordan · Dunk · Dunk SB ·
+        Air Max · Air Force — with calibrated scores and Grad-CAM heatmaps that
+        show <em>where</em> the model looks.
+      </p>
+      <div class="hero-cta">
+        <button class="btn-primary" onclick="document.getElementById('upload').scrollIntoView({behavior:'smooth'})">
+          Check a pair →
+        </button>
+        <a class="btn-ghost" href="#how">How it works</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong id="stat-auc">0.95</strong><span>val ROC-AUC</span></div>
+        <div><strong>3</strong><span>confounds proven & fixed</span></div>
+        <div><strong>1.4k</strong><span>real photos</span></div>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><span></span></div>
+  </header>
+
+  <div id="model-banner" class="banner hidden"></div>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="section">
+    <h2 class="section-title reveal">How it works</h2>
+    <div class="how">
+      <div class="how-step glass tilt reveal">
+        <div class="how-num">01</div>
+        <h3>Upload photos</h3>
+        <p>Drop several angles of the same pair — the more detail, the more reliable the verdict.</p>
+      </div>
+      <div class="how-step glass tilt reveal">
+        <div class="how-num">02</div>
+        <h3>CNN + calibration</h3>
+        <p>An EfficientNet backbone scores each photo; probabilities are temperature-calibrated.</p>
+      </div>
+      <div class="how-step glass tilt reveal">
+        <div class="how-num">03</div>
+        <h3>Verdict + heatmaps</h3>
+        <p>Scores aggregate into a 3-level verdict, with Grad-CAM revealing the suspicious regions.</p>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- UPLOAD -->
+    <section id="upload" class="card glass tilt reveal">
+      <h2><span class="step-chip">1</span> Photograph your pair</h2>
+      <p class="hint">Recommended shots — each adds confidence:</p>
+      <div class="chips">
+        <span class="chip">Side profile</span>
+        <span class="chip">Swoosh close-up</span>
+        <span class="chip">Tongue label</span>
+        <span class="chip">Size tag</span>
+        <span class="chip">Toe-box stitching</span>
+        <span class="chip">Sole</span>
+        <span class="chip">Box + label</span>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload photos">
+        <div class="dz-inner">
+          <div class="dz-icon">📸</div>
+          <p><strong>Drag your photos here</strong> or click to browse</p>
+          <p class="dz-sub">JPEG / PNG / WebP — up to 8 photos, 12 MB each</p>
+        </div>
+        <input type="file" id="file-input" accept="image/*" multiple hidden>
+      </div>
+
+      <div id="thumbs" class="thumbs"></div>
+
+      <div class="actions">
+        <label class="toggle">
+          <input type="checkbox" id="explain-toggle" checked>
+          <span>Grad-CAM heatmaps</span>
+        </label>
+        <div class="action-buttons">
+          <button id="clear-btn" class="btn-ghost hidden">Clear</button>
+          <button id="analyze-btn" class="btn-primary" disabled>Analyze pair</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="result-card" class="card glass hidden">
+      <h2><span class="step-chip">2</span> Verdict</h2>
+      <div class="verdict-row">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 220 150" class="gauge" role="img" aria-label="Counterfeit probability gauge">
+            <defs>
+              <linearGradient id="g-grad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#5ee08a"/>
+                <stop offset="50%" stop-color="#ffc857"/>
+                <stop offset="100%" stop-color="#ff5d5d"/>
+              </linearGradient>
+              <filter id="g-glow"><feGaussianBlur stdDeviation="3.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <path d="M24 124 A 86 86 0 0 1 196 124" fill="none" stroke="var(--track)" stroke-width="14" stroke-linecap="round"/>
+            <path id="gauge-arc" d="M24 124 A 86 86 0 0 1 196 124" fill="none"
+                  stroke="url(#g-grad)" stroke-width="14" stroke-linecap="round"
+                  stroke-dasharray="270.2" stroke-dashoffset="270.2" filter="url(#g-glow)"/>
+            <text id="gauge-value" x="110" y="104" text-anchor="middle">—</text>
+            <text x="110" y="128" text-anchor="middle" class="gauge-sub">counterfeit probability</text>
+          </svg>
+        </div>
+        <div class="verdict-text">
+          <div id="verdict-label" class="verdict-label">—</div>
+          <div id="confidence" class="confidence"></div>
+          <div id="model-top" class="model-top"></div>
+        </div>
+      </div>
+
+      <h3>Photo-by-photo analysis</h3>
+      <div id="per-image" class="per-image"></div>
+
+      <div id="agent-zone" class="agent-zone">
+        <button id="investigate-btn" class="btn-ghost">🔍 Investigate with agent</button>
+        <span class="agent-hint">For uncertain cases — an AI agent checks model-specific
+          points (swoosh, stitching, labels…) with citations. ~20–30 s.</span>
+      </div>
+      <div id="agent-report" class="agent-report hidden"></div>
+
+      <p id="disclaimer" class="disclaimer"></p>
+    </section>
+
+    <!-- HONEST NOTE -->
+    <section class="card glass note reveal">
+      <h2>⚖️ Read me before you trust this</h2>
+      <p>
+        This is an <strong>educational portfolio project</strong>, not a certified
+        authentication service. The model is trained on a small, weakly-labelled
+        dataset, and the investigation behind it <em>proved</em> the model exploits
+        real shortcuts (photo background, colorway, silhouette) — each measured and
+        documented honestly.
+      </p>
+      <p class="note-links">
+        📓 The full investigation — what the model <em>really</em> learns — lives in
+        <code>FINDINGS.md</code>. It's the heart of the project.
+      </p>
+    </section>
+  </main>
+
+  <div id="loader" class="loader hidden">
+    <div class="ring"></div>
+    <p id="loader-text">Analyzing…</p>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <footer>
+    SneakCheck — educational ML project. Not an official certification.
+    Built and stress-tested for honesty over headline accuracy.
+  </footer>
+
+  <script type="module" src="/static/scene.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

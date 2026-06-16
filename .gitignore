@@ -1,0 +1,50 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.ipynb_checkpoints/
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- Test / tooling caches ----
+.pytest_cache/
+.pytest_tmp/
+.ruff_cache/
+.mypy_cache/
+
+# ---- Datasets (generated/scraped by make_demo_dataset / collect_reddit /
+#      prepare_dataset / balance_colorways / remove_background — large, regenerable) ----
+data/
+
+# ---- Trained models & exports (train.py / export_onnx.py — large binaries) ----
+models/
+*.pt
+*.onnx
+
+# ---- Evaluation outputs (evaluate.py: metrics, confusion/ROC/Grad-CAM figures) ----
+reports/
+reports_*/
+
+# ---- Run logs (training, API, collection, curation, background tasks) ----
+*.log
+*.err
+
+# ---- Secrets / local env (never commit API keys) ----
+.env
+.env.*
+*.key
+
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
